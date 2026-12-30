@@ -67,7 +67,7 @@ python3 "$REPORT/finalize.py" "$T/draft-font.html" > "$T/brag.html" || fail "fin
 [ -s "$T/brag.html" ] || fail "산출물이 비었다"
 
 # 부정 대조군 — 통과가 "검사가 안 돌았다" 와 구분되게, 있어야 할 것을 센다.
-for pat in '문제' '해결' '성과' '분기' 'class="from"'; do
+for pat in '<title>성과 기록 ' '.stat .from' '문제' '해결' '성과' '분기' 'class="from"'; do
   grep -qF "$pat" "$T/brag.html" || fail "산출물에 ${pat} 가 없다"
 done
 
@@ -111,8 +111,6 @@ HOME=$T/flat python3 "$HERE/brag.py" add "$T/flat.json" > /dev/null || fail "fla
 HOME=$T/flat python3 "$HERE/brag.py" render 2>/dev/null > "$T/flat.html" || fail "flat render rc=$?"
 grep -qF '<span class="delta flat">— 0건</span>' "$T/flat.html" \
   || fail "변동 없음 delta 가 flat 이 아니다: $(grep -o 'class="delta [a-z]*"' "$T/flat.html")"
-# 초안에는 템플릿 창고의 delta pos/neg 견본이 아직 남아 있다(finalize 가 지운다).
-# 그래서 방향 색의 유무는 우리가 그린 값 자체로 본다.
 grep -qE 'class="delta (pos|neg)">— ' "$T/flat.html" && fail "방향 없는 값에 방향 색이 붙었다"
 
 if [ -n "$OUT" ]; then

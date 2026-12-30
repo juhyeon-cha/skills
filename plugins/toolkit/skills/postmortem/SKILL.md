@@ -23,13 +23,7 @@ python3 ../html-report/finalize.py draft-font.html > <YYYY-MM-DD>-postmortem.htm
 `finalize.py` — reversed, the injection-point comment is already gone and `embed-font.py` ends with
 rc=1. The judgement is the exit code of all three.
 
-**The template, the fonts and the checker are `html-report`'s, used as they are.** Do not build a
-second template in this skill. When a colour, component or print rule is at stake,
-`../html-report/SKILL.md` is the original. Attach that file's §6-3 font notice to the completion
-report verbatim.
-
-**The report comes out in Korean.** `template.html` and the strings `postmortem.py` writes are
-Korean; the JSON below is English only so this document reads in one language.
+For layout or print changes, inspect the shared `../../assets/records.css`. The report is in Korean.
 
 ### Standing causes up out of a pile of records goes to `worklog-structurer`
 
@@ -126,7 +120,7 @@ commit and the first audit record that saw the absence:
 ```
 
 > **To count whether the section is present, count `class="timeline"`.** The bare word "timeline"
-> also sits in the `.timeline` style rules of `template.html`, which every output carries whether or
+> also sits in the `.timeline` style rules of `../../assets/records.css`, which every output carries whether or
 > not the section is there. Counting by the word makes an output that dropped the section look like
 > one that kept it.
 
@@ -141,7 +135,7 @@ commit and the first audit record that saw the absence:
 ## 5. Ceilings left in place
 
 - **Several incidents do not go into one document.** One incident, one document. For a document that
-  sweeps several — a quarterly retrospective — use `html-report`'s status-report preset directly.
+  sweeps several — a quarterly retrospective — use `html-report` directly.
 - **No analysis frame is imposed — not 5 Whys, not Ishikawa.** The input takes causes already stood
   up. Standing them up with such a frame is `worklog-structurer`'s work, or a person's.
 - **There is no severity or SLA arithmetic.** Put it in the `impact` sentence when it is needed.

@@ -16,14 +16,6 @@ number reviewable**.
   no unit or no as-of date) and **could not be produced** (what the input was too thin to compute).
 - **What you hand over is written in Korean.**
 
-## Read before you write
-
-- The `SKILL.md` of the same skill — §2 item 2 (every number carries a unit, an as-of date and a
-  source) and §9 (number tables carry their unit and as-of date in a `.table-note`, and change is never
-  distinguished by colour alone).
-- The preset comment in `template.html` where the table is headed. **Each preset carries narrower
-  criteria in the comments.**
-
 ## Four things ride on every value
 
 Each value you produce carries **the value, its unit, its as-of date (or period), and how it was
@@ -58,12 +50,4 @@ the expression you used in the evidence. **State the rounding place and the aggr
 you included.** When the subtotals and the total disagree because of rounding, say they disagree rather
 than reconciling them.
 
-## What you do not do
-
-- **You do not write sentences.** The draft text for the cover subtitle, "at a glance", body paragraphs
-  and the conclusion, and the rewriting of existing prose, are all `report-writer`'s. Here you produce
-  values and evidence, and name only the section each value belongs in.
-- **You do not assemble HTML.** Marker handling, pasting a preset, copying components, embedding the
-  font and running `embed-font.py` and `finalize.py` are all the skill procedure's (`SKILL.md`).
-  When a table is needed, produce its contents and name the component slot it goes in.
-- **You do not edit skill files.** `SKILL.md`, `template.html` and `.py` are read-only.
+Leave report prose and HTML to the caller.

@@ -8,8 +8,8 @@
 않는다 — 성과는 여러 레포에 걸치고, 사내 레포에 개인 평가 기록이 커밋되면 안 된다.
 쓸 수 없으면 다른 곳으로 흘리지 않고 그 사유로 끝난다.
 
-render 는 html-report 의 template.html 을 채운 **초안**을 stdout 으로 낸다. 그 뒤는
-그 스킬과 같은 경로이고 순서도 같다:
+render 는 HTML 초안을 stdout 으로 낸다. 그 뒤는
+다음 순서로 처리한다:
 
     python3 ../html-report/embed-font.py 초안.html pretendard > 초안-font.html
     python3 ../html-report/finalize.py 초안-font.html > 대시보드.html
@@ -27,7 +27,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parent.parent / 'html-report' / 'template.html'
+STYLES = Path(__file__).resolve().parents[2] / 'assets' / 'records.css'
 STORE = ('.brag', 'entries.jsonl')  # 홈 아래 고정. SKILL.md 와 같은 값이다.
 REQUIRED = ('date', 'project', 'title', 'problem', 'solution', 'result')
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -128,21 +128,10 @@ def metric(m):
            f'<span class="label">{esc(str(m["label"]))}</span>']
     d = str(m.get('delta') or '').strip()
     if d:
-        # 방향 없는 값(—)에 방향 색을 붙이지 않는다. template.html 의 .delta.flat.
+        # 방향 없는 값(—)에 방향 색을 붙이지 않는다. records.css 의 .delta.flat.
         cls = 'flat' if d[0] == '—' else ('pos' if m.get('good', True) else 'neg')
         out.append(f'<span class="delta {cls}">{esc(d)}</span>')
     return '<div class="stat">' + ''.join(out) + '</div>'
-
-
-def put(doc, name, markup):
-    """SECTION 블록 하나를 통째로 갈아 끼운다. markup 이 빈 문자열이면 그 섹션은 사라진다."""
-    n = re.escape(name)
-    pat = re.compile(r'[ \t]*<!--\s*SECTION:\s*%s\s*\|.*?<!--\s*/SECTION:\s*%s\s*-->[ \t]*\n?'
-                     % (n, n), re.S)
-    out, hit = pat.subn(lambda _: markup, doc)
-    if hit != 1:
-        die(f'템플릿의 SECTION: {name} 자리가 {hit}개다 — 1개여야 한다: {TEMPLATE}')
-    return out
 
 
 def render(team, author):
@@ -159,14 +148,17 @@ def render(team, author):
     metrics = sum(len(e.get('metrics') or []) for e in entries)
 
     try:
-        doc = open(TEMPLATE, encoding='utf-8').read()
+        css = STYLES.read_text(encoding='utf-8')
     except OSError as e:
-        die(f'템플릿을 읽지 못했다: {e}')
+        die(f'스타일을 읽지 못했다: {e}')
 
     title = f'성과 기록 {span}'
-    doc = doc.replace('<title>{{제목}}</title>', f'<title>{esc(title)}</title>')
+    doc = [f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+           '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+           f'<title>{esc(title)}</title>\n<!-- FONT:EMBED -->\n<style>\n{css}\n</style>\n'
+           '</head>\n<body>\n<main>\n']
 
-    doc = put(doc, '표지',
+    doc.append(
               '      <header class="cover">\n'
               '        <p class="eyebrow">성과 기록</p>\n'
               '        <div class="cover-head">\n'
@@ -182,7 +174,7 @@ def render(team, author):
               '        </dl>\n'
               '      </header>\n')
 
-    doc = put(doc, '한눈에',
+    doc.append(
               '      <section class="summary">\n        <ul>\n'
               f'          <li>기록 {len(entries)}건 · {len(groups)}개 분기 · {esc(span)}</li>\n'
               f'          <li>프로젝트 {len(projects)}개: {esc(" · ".join(projects))}</li>\n'
@@ -207,17 +199,15 @@ def render(team, author):
                             f'<span class="label">{label}</span>'
                             f'<p>{esc(str(e[key]))}</p></div>\n')
         body.append('      </section>\n')
-    doc = put(doc, '본문', ''.join(body))
+    doc.append(''.join(body))
 
-    doc = put(doc, '결론',
+    doc.append(
               '      <section>\n        <h2>결론</h2>\n'
               f'        <p>위 {len(entries)}건이 이 기간에 쌓인 기록의 전부다. 성과 칸은 '
               '기록에 적힌 값만 담는다 — 비어 있는 것은 아직 확인되지 않았다는 뜻이지 '
               '없다는 뜻이 아니다.</p>\n      </section>\n')
 
-    doc = put(doc, '다음 단계', '')
-    doc = put(doc, '참고', '')
-    doc = put(doc, '꼬리말',
+    doc.append(
               '      <footer class="colophon">\n        <p class="notice">\n'
               '          <span>이 문서는 대외비입니다. 수신자 외 열람·배포를 금합니다.</span>\n'
               '          <span class="classification">대외비</span>\n'
@@ -225,7 +215,7 @@ def render(team, author):
 
     print(f'초안: 기록 {len(entries)}건 · {len(groups)}개 분기 · 지표 {metrics}건 '
           f'({path})', file=sys.stderr)
-    sys.stdout.write(doc)
+    sys.stdout.write(''.join(doc) + '</main>\n</body>\n</html>\n')
     return 0
 
 
