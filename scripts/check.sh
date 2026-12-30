@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skills 레포의 게이트. 레포 루트 기준 `bash scripts/check.sh` — 하네스 루트 repos.json 의 skills.check 가 이것이다.
+# skills 레포의 게이트. 레포 루트 기준 `bash scripts/check.sh`.
 #
 # 세 검사를 전부 돌려 각각 보고하고, 하나라도 실패면 rc 1 이다(set -e 를 쓰지 않는다 — 첫 실패에서
 # 죽으면 나머지 검사의 결과가 보고되지 않는다).

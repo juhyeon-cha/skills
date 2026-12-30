@@ -53,24 +53,12 @@ CHANGELOG="plugins/$NAME/CHANGELOG.md"
 command -v jq >/dev/null 2>&1 || { echo "✗ jq 가 없다 (brew install jq)" >&2; exit 1; }
 command -v claude >/dev/null 2>&1 || { echo "✗ claude 가 없다 — validate 를 돌릴 수 없다" >&2; exit 1; }
 
-# 생성물의 목록과 내용은 배포 모듈 한 곳이 소유한다. 기존 단일 manifest 플러그인은 그대로다.
 ARTIFACTS=("$MANIFEST")
-DISTRIBUTION="plugins/$NAME/scripts/distribution.mjs"
+DISTRIBUTION="scripts/harness-manifest.mjs"
 if [ "$NAME" = harness ]; then
   command -v node >/dev/null 2>&1 || { echo "✗ node 가 없다 — 하네스 생성물을 검증할 수 없다" >&2; exit 1; }
-  if ! GENERATED=$(node --input-type=module -e '
-    import {inspectDistribution, projections} from "./plugins/harness/lib/distribution.mjs";
-    inspectDistribution();
-    console.log(Object.keys(projections()).join("\n"));
-  '); then
-    echo "✗ 현재 하네스 생성물 검증 실패 — 버전은 바꾸지 않았다" >&2
-    exit 1
-  fi
-  while IFS= read -r relative; do
-    ARTIFACTS+=("plugins/$NAME/$relative")
-  done <<EOF
-$GENERATED
-EOF
+  node "$DISTRIBUTION" check || exit 1
+  ARTIFACTS+=("plugins/$NAME/.codex-plugin/plugin.json")
 fi
 
 CUR=$(jq -r '.version // empty' "$MANIFEST")

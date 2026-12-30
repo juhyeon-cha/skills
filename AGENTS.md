@@ -27,8 +27,6 @@ Before adding or moving a file, read `docs/development.md`,
 ## Development and verification
 
 Before changing harness internals, read `docs/development.md`.
-When executing a harness development cycle, also read
-`plugins/harness/docs/engineering.md`.
 
 Run `bash scripts/check.sh` from the worktree root before committing.
 Inspect its output and report any checks that did not run.
