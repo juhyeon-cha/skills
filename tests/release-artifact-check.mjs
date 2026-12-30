@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {projections, inspectDistribution} from '../plugins/harness/lib/distribution.mjs';
+const distribution = 'scripts/harness-manifest.mjs';
 
 const source = fileURLToPath(new URL('../', import.meta.url));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'release-artifact-'));
@@ -22,6 +22,7 @@ function fixture(name, plugin = 'harness') {
   fs.mkdirSync(repo, {recursive: true});
   fs.mkdirSync(path.join(repo, 'scripts'));
   fs.copyFileSync(path.join(source, 'scripts/release.sh'), path.join(repo, 'scripts/release.sh'));
+  fs.copyFileSync(path.join(source, distribution), path.join(repo, distribution));
   fs.mkdirSync(path.join(repo, '.claude-plugin'));
   fs.writeFileSync(path.join(repo, '.claude-plugin/marketplace.json'), '{}\n');
   fs.writeFileSync(path.join(repo, 'README.md'), 'fixture\n');
@@ -31,7 +32,7 @@ function fixture(name, plugin = 'harness') {
   const manifest = path.join(root, '.claude-plugin/plugin.json');
   const metadata = JSON.parse(fs.readFileSync(manifest, 'utf8'));
   fs.writeFileSync(manifest, JSON.stringify({...metadata, version: '2.1.3'}, null, 2) + '\n');
-  if (plugin === 'harness') for (const [relative, text] of Object.entries(projections(root))) fs.writeFileSync(path.join(root, relative), text);
+  if (plugin === 'harness') run(repo, 'node', [distribution, 'generate']);
   fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '## 2.2.0 — 2026-09-10\n\nMINOR: fixture\n');
   fs.writeFileSync(path.join(repo, 'scripts/check.sh'), '#!/bin/bash\nexit 0\n');
   const bin = path.join(base, 'bin'); fs.mkdirSync(bin);
@@ -44,7 +45,7 @@ function fixture(name, plugin = 'harness') {
   run(repo, 'git', ['add', '.']); run(repo, 'git', ['commit', '-qm', 'baseline']);
   run(repo, 'git', ['push', '-q', 'origin', 'main']);
   const initial = run(repo, 'git', ['rev-parse', 'HEAD']);
-  const files = ['.claude-plugin/plugin.json', ...plugin === 'harness' ? Object.keys(projections(root)) : []];
+  const files = ['.claude-plugin/plugin.json', ...plugin === 'harness' ? ['.codex-plugin/plugin.json'] : []];
   const before = files.map(relative => fs.readFileSync(path.join(root, relative)));
   function release(commandPath = `${bin}${path.delimiter}${env.PATH}`, mode = 'minor') {
     return spawnSync('/bin/bash', ['scripts/release.sh', plugin, mode], {cwd: repo, env: {...env, PATH: commandPath}, encoding: 'utf8'});
@@ -65,24 +66,24 @@ try {
     check(result.status === 0, `${plugin}: release succeeds\n${result.stdout}\n${result.stderr}`);
     const tag = `${plugin}-v2.2.0`;
     check(JSON.parse(fs.readFileSync(path.join(f.root, '.claude-plugin/plugin.json'))).version === '2.2.0', `${plugin}: canonical version bumped`);
-    if (plugin === 'harness') check(inspectDistribution(f.root).version === '2.2.0', 'generated metadata exactly follows canonical version');
+    if (plugin === 'harness') check(JSON.parse(fs.readFileSync(path.join(f.root, '.codex-plugin/plugin.json'))).version === '2.2.0', 'generated metadata exactly follows canonical version');
     run(f.repo, 'git', ['merge-base', '--is-ancestor', tag, 'origin/main']); assertions++;
     check(run(f.repo, 'git', ['--git-dir', f.remote, 'rev-parse', tag]) === run(f.repo, 'git', ['--git-dir', f.remote, 'rev-parse', 'main']), `${plugin}: origin tag and branch name same release commit`);
   }
-  const first = fixture('first-publication', 'knowledge');
+  const first = fixture('first-publication', 'toolkit');
   fs.writeFileSync(path.join(first.root, 'CHANGELOG.md'), '## 2.1.3 — 2026-09-24\n\nInitial fixture\n');
   const firstResult = first.release(undefined, 'initial');
   check(firstResult.status === 0, `initial release succeeds: ${firstResult.stderr}`);
   check(JSON.parse(fs.readFileSync(path.join(first.root, '.claude-plugin/plugin.json'))).version === '2.1.3', 'initial preserves version');
-  check(run(first.repo, 'git', ['--git-dir', first.remote, 'rev-parse', 'knowledge-v2.1.3']) === run(first.repo, 'git', ['--git-dir', first.remote, 'rev-parse', 'main']), 'initial tag and branch are atomically published');
+  check(run(first.repo, 'git', ['--git-dir', first.remote, 'rev-parse', 'toolkit-v2.1.3']) === run(first.repo, 'git', ['--git-dir', first.remote, 'rev-parse', 'main']), 'initial tag and branch are atomically published');
   const publishedHead = run(first.repo, 'git', ['rev-parse', 'HEAD']);
   check(first.release(undefined, 'initial').status !== 0, 'initial refuses repeated publication');
   check(run(first.repo, 'git', ['rev-parse', 'HEAD']) === publishedHead, 'repeated publication makes no commit');
   for (const remoteOnly of [false, true]) {
-    const f = fixture(`initial-prior-${remoteOnly}`, 'knowledge');
+    const f = fixture(`initial-prior-${remoteOnly}`, 'toolkit');
     fs.writeFileSync(path.join(f.root, 'CHANGELOG.md'), '## 2.1.3 — 2026-09-24\n\nInitial fixture\n');
-    if (remoteOnly) run(f.repo, 'git', ['--git-dir', f.remote, 'tag', 'knowledge-v1.0.0', 'main']);
-    else run(f.repo, 'git', ['tag', 'knowledge-v1.0.0']);
+    if (remoteOnly) run(f.repo, 'git', ['--git-dir', f.remote, 'tag', 'toolkit-v1.0.0', 'main']);
+    else run(f.repo, 'git', ['tag', 'toolkit-v1.0.0']);
     check(f.release(undefined, 'initial').status !== 0, 'initial rejects any previous local or remote plugin tag');
     check(run(f.repo, 'git', ['rev-parse', 'HEAD']) === f.initial, 'previous-tag refusal makes no commit');
     check(run(f.repo, 'git', ['--git-dir', f.remote, 'rev-parse', 'main']) === f.initial, 'previous-tag refusal leaves remote unchanged');
@@ -90,19 +91,22 @@ try {
   for (const phase of ['generate', 'check', 'validate', 'gate']) {
     const f = fixture(`failure-${phase}`);
     if (phase === 'generate') {
-      // Deliberately corrupt several projections before failing: restoration must include all of them.
-      fs.writeFileSync(path.join(f.root, 'scripts/distribution.mjs'), `import fs from 'node:fs'; import {projections} from '../lib/distribution.mjs';\nfor (const relative of Object.keys(projections())) fs.writeFileSync(new URL('../' + relative, import.meta.url), 'partial generation');\nprocess.exitCode = 1;\n`);
+      fs.appendFileSync(path.join(f.repo, distribution), `
+if (action === 'generate') { writeFileSync(target, 'partial'); process.exitCode = 1; }
+`);
     } else if (phase === 'check') {
-      fs.appendFileSync(path.join(f.root, 'scripts/distribution.mjs'), '\nif (process.argv[2] === "check") process.exitCode = 1;\n');
+      fs.appendFileSync(path.join(f.repo, distribution), `
+if (action === 'check' && manifest.version === '2.2.0') process.exitCode = 1;
+`);
     } else if (phase === 'validate') fs.writeFileSync(path.join(f.bin, 'claude'), '#!/bin/bash\nexit 9\n');
     else fs.writeFileSync(path.join(f.repo, 'scripts/check.sh'), '#!/bin/bash\nexit 7\n');
     f.unchanged(f.release());
   }
   const drift = fixture('current-drift');
-  fs.appendFileSync(path.join(drift.root, 'hooks/codex.json'), ' ');
-  const bytes = fs.readFileSync(path.join(drift.root, 'hooks/codex.json'));
+  fs.appendFileSync(path.join(drift.root, '.codex-plugin/plugin.json'), ' ');
+  const bytes = fs.readFileSync(path.join(drift.root, '.codex-plugin/plugin.json'));
   check(drift.release().status !== 0, 'existing generated drift refuses release');
-  assert.deepEqual(fs.readFileSync(path.join(drift.root, 'hooks/codex.json')), bytes); assertions++;
+  assert.deepEqual(fs.readFileSync(path.join(drift.root, '.codex-plugin/plugin.json')), bytes); assertions++;
   check(run(drift.repo, 'git', ['rev-parse', 'HEAD']) === drift.initial, 'drift preflight makes no commit');
   const branch = fixture('wrong-branch');
   run(branch.repo, 'git', ['switch', '-qc', 'feature']); branch.unchanged(branch.release());

@@ -1,45 +1,28 @@
 ---
 name: verify-implement
-description: Compare implementation with acceptance and close verified work. Use on an "acceptance 판정해" or "이 태스크 닫아도 되나" request and during implementation verification. Code-quality review is verify-code.
+description: Check whether an implementation meets the requested behavior. Use for "요구사항대로 구현됐는지 확인해줘" and before reporting development complete.
 ---
 
-# Acceptance judgment
+# Verify the outcome
 
-Before executing command notation, read `${CLAUDE_PLUGIN_ROOT}/docs/commands.md`.
-`verify-code` owns verification path selection. Evaluator responsibility guidance
-is `${CLAUDE_PLUGIN_ROOT}/roles/evaluator.md`; ordinary delegation follows
-`${CLAUDE_PLUGIN_ROOT}/docs/roles.md`.
+Map every requested outcome and constraint to an observable result. Include
+negative cases and side effects that should be absent. Reuse evidence only
+while relevant code, inputs and environment remain unchanged.
 
-## 1. Compare the outcome
+Exercise the closest available real entry point. Select applicable checks:
 
-Compare each applicable requirement with the resulting files and behavior. Run
-required checks and relevant tests, or reuse results whose tested inputs remain
-unchanged under develop's "상태 주장의 근거". Record what the evidence does and does
-not establish. A non-zero required check or unmet requirement keeps affected work
-open; fix within scope and retry. Independent review can assess quality and
-acceptance together, and does not need duplicate command execution.
+- Web or mobile UI — operate the changed flow in a browser, simulator or device.
+  Inspect relevant viewport sizes and error or empty states. Confirm the final
+  state in the app even if an isolated story passed.
+- API or CLI — send representative valid and invalid inputs in an authorized
+  test environment. Inspect responses, exit status and persisted effects.
+  For cross-repository changes check the consumer and provider together.
+- Documents — render the target format, check links and factual claims against
+  sources, then walk through the reader's intended decision or action.
+- Performance — repeat comparable workloads and report units and variability.
 
-When delegating, give the fixed diff, requirements, existing check results and
-claims needing scrutiny. Inspect the actual response; meaningful evidence is
-usable without a role receipt, inventory, first-line SIGNAL or whole-session audit.
-Explicit user/project requirements for independence or managed auditing still apply.
-
-## 2. Resolve findings
-
-Correct unmet requirements and verify the affected behavior. Close independently
-satisfied tasks without waiting for unrelated tasks. If acceptance wording is
-stale but intent is clear, state the interpretation and evidence; a material
-scope change needs the user's decision. Preserve approved deferrals separately.
-Retry guidance is in verify-code's "재시도 카운터"; a missing counter does not block
-correction. A response-format mismatch alone is not an acceptance failure.
-
-## 3. Close
-
-Close only when the applicable requirements are met. Respect approval boundaries
-for external ledger writes. Use a completion file containing outcome, commit or
-inspected diff, checks and limitations with `ledger close <ID> --reason-file <file>`.
-An existing quality/acceptance summary can be reused or updated when useful; a
-separate summary, phase marker or managed receipt is not a prerequisite for close.
-Preserve actual decisions and reversals as events under `docs/ledger-records.md`.
-Inspect the resulting ledger status before claiming closure. Redraw local
-projections with `board all` when needed; they stay outside git.
+Respect permissions. Label substitutes and their limits. A mock, screenshot,
+build or passing unit test alone cannot establish end-to-end behavior.
+Report each outcome as verified, unmet or untested with concise evidence.
+Failed required checks and unverified requirements preclude completion.
+For verification-only requests, report without modifying files.

@@ -29,8 +29,7 @@ git log --oneline "${PREV:+$PREV..}HEAD" -- plugins/<name>
 When no `<name>-v*` tag exists, the sweep starts at the first commit — say so in the output ("no
 previous tag; swept from the first commit") and in the entry. Read every commit in the range,
 not just the subjects: the width decision below needs the diff of anything that changes what an
-install has to do by hand — for `harness`, the update section of
-`plugins/harness/skills/setup/SKILL.md`.
+install has to do by hand.
 
 ## 2. Settle the width
 
@@ -42,13 +41,6 @@ install must be able to tell from the number alone whether `claude plugin update
 | PATCH | the plugin update is everything | fixes, wording, internal gate changes |
 | MINOR | the plugin grew, an install touches nothing | a new skill, check, or subcommand |
 | MAJOR | an install has hand work | a renamed or removed skill people call by name; a new context file an install must create; a shape change of a file the install owns; a removed subcommand |
-
-**The setup-skill diff of step 1 looks one way — it is a pointer, not a judgment.** It catches hand
-work only when the setup skill was updated to say so; hand work that appeared without that edit is
-not caught, and an install that then updates on a narrow number has its gate break right after with
-no procedure to follow. So read the range for hand work directly, and treat an empty diff as "not
-found", never as "none". (No gate sees the width — the judgment is natural language, settled once
-per release over the whole range, so there is nothing for a commit to be compared against.)
 
 A plugin nobody has installed yet stays at its current number — raising it tells nobody anything.
 When the rule says MAJOR and you decide not to widen, write that judgment into the entry in one
@@ -79,8 +71,8 @@ current version. It checks local and fetched tags and refuses `initial` after a
 previous publication.
 
 It computes the release number, checks the preconditions, writes `version` in
-`plugins/<name>/.claude-plugin/plugin.json`, regenerates harness runtime metadata from its common
-distribution module, runs `claude plugin validate --strict` on both the marketplace and the plugin
+`plugins/<name>/.claude-plugin/plugin.json`, regenerates the harness Codex manifest with
+`scripts/harness-manifest.mjs`, runs `claude plugin validate --strict` on both the marketplace and the plugin
 and the repository gate, commits, tags `<name>-v<version>`, and pushes both. **Everything that
 changes state comes after the preconditions**, so a refusal at that stage leaves nothing behind, and
 a generation, validation or gate failure restores the original manifest and generated metadata.
@@ -91,7 +83,7 @@ branch to be an ancestor of HEAD. It pushes HEAD directly to that default branch
 **rc≠0: read what it printed and fix that.** Do not do the steps by hand instead — the script is
 where the version, the CHANGELOG heading, and the tag name are held to one number.
 
-The harness runs the script in the assigned linked worktree under the release approval.
+Run the script in the assigned linked worktree under the release approval.
 The main checkout remains untouched. Read the printed outgoing commit list; the push carries
 those commits and the release commit without a squash merge, keeping the tag reachable.
 
