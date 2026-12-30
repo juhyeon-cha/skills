@@ -15,7 +15,7 @@ juhyeon-cha 의 Claude Code 스킬 플러그인 마켓플레이스. 플러그인
 설명은 각 플러그인의 `plugins/<이름>/.claude-plugin/plugin.json` 이 원본이다.
 
 - `harness` — 요청한 기능을 구현하고, 코드의 회귀 위험과 요구사항 충족 여부를 검증하는 개발 스킬 3종
-- `toolkit` — 여러 스킬을 담는 도구 상자. 보고·공유용 HTML 자료 한 장 만들기, 소스에서 API 스펙을 뽑아 카탈로그 화면 만들기, 두 스냅샷의 API 계약 변경 화면 만들기, 성과 기록을 쌓아 대시보드로 뽑기, 사고 기록을 회고 문서로 만들기, PR 본문 쓰기, 발견한 것을 GitHub 이슈로 등재하기, 열린 이슈를 골라 닫기, 독자와 목적에 맞는 업무 문서 쓰기, 화면·설계·성능을 HTML로 비교하기, Storybook이나 HTML로 동작하는 시안 만들기
+- `toolkit` — 여러 스킬을 담는 도구 상자. 한 장 또는 여러 페이지로 된 HTML 보고서 만들기, 소스에서 API 스펙을 뽑아 카탈로그 화면 만들기, 두 스냅샷의 API 계약 변경 화면 만들기, 성과 기록을 쌓아 대시보드로 뽑기, 사고 기록을 회고 문서로 만들기, PR 본문 쓰기, 발견한 것을 GitHub 이슈로 등재하기, 열린 이슈를 골라 닫기, 독자와 목적에 맞는 업무 문서 쓰기, 화면·설계·성능을 HTML로 비교하기, Storybook이나 HTML로 동작하는 시안 만들기
 
 ## harness 사용법
 
@@ -42,7 +42,7 @@ juhyeon-cha 의 Claude Code 스킬 플러그인 마켓플레이스. 플러그인
 |---|---|---|
 | `/toolkit:visual-comparison` | 변경 전후 화면, 설계 대안, 성능 측정 결과를 단일 HTML 파일로 비교한다. | “결제 화면 전후를 비교해줘” |
 | `/toolkit:prototype` | 기존 Storybook 또는 로컬 HTML로 조작 가능한 시안을 만든다. | “검색 실패 후 재시도하는 과정을 보여줘” |
-| `/toolkit:html-report` | 사내 보고·공유용 HTML 한 장을 `template.html` 의 프리셋(분석·재무·현황·제안)에서 만든다 | "보고서 만들어줘" |
+| `/toolkit:html-report` | 일반 장표, 로드맵, 결정 사항을 한 장이나 상단 메뉴로 연결된 여러 HTML 페이지로 만든다 | "보고서 만들어줘" |
 | `/toolkit:api-spec-viewer` | 소스 트리를 정적으로 읽어 API 스펙 스냅샷 JSON 을 뽑고, 검색·필터·스키마 트리가 있는 카탈로그 HTML 로 만든다(Spring Boot · FastAPI) | "이 레포 API 뭐뭐 있는지 뽑아줘" |
 | `/toolkit:api-contract-diff` | 스냅샷 JSON 둘(전·후)을 받아 추가·삭제된 엔드포인트와 필드를 색으로 구분한 HTML 로 만든다 | "API 뭐가 바뀌었는지 정리해줘" |
 | `/toolkit:brag` | 한 일을 [문제 - 해결 - 결과] 항목으로 `~/.brag/` 에 쌓고, 분기 성과 대시보드 HTML 로 뽑는다 | "이번 분기 한 일 정리해줘" |

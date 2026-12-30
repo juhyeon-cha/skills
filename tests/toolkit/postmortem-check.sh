@@ -75,7 +75,7 @@ run() {  # <입력> <이름> — render → embed-font → finalize
 export HOME=$T/home
 mkdir -p "$HOME"
 run "$T/with-time.json" with-time
-for pat in "$MARK" '원인' '조치' '재발 방지' '액션 아이템'; do
+for pat in '<title>' '.timeline .when' "$MARK" '원인' '조치' '재발 방지' '액션 아이템'; do
   grep -qF "$pat" "$T/with-time.html" || fail "산출물에 ${pat} 가 없다"
 done
 

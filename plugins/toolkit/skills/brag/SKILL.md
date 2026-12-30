@@ -88,9 +88,7 @@ python3 ../html-report/finalize.py draft-font.html > <YYYY-MM-DD>-brag.html
 judgement is the exit codes of the three commands, and the final output is one `.html` page with the
 font embedded too.
 
-- **Use the `html-report` template, fonts and checker as they are.** Do not build a second template in
-  this skill. When colours, components or print rules come up, read `../html-report/SKILL.md` — that
-  is the original.
+- For layout or print changes, inspect the shared `../../assets/records.css`.
 - Without `--team` and `--author`, the team falls back to a "not stated" placeholder and the author to
   the login account name. **This is the slot where a real name is printed on the cover, so confirm
   with the user before passing it.**
@@ -99,7 +97,6 @@ font embedded too.
   pretend to ask where asking is impossible. This does not mean values may be invented: a value you
   were not given stays at its default.
 - The quarter split comes out of `date` automatically. The most recent quarter is on top.
-- Paste the font guidance from `../html-report/SKILL.md` §6-3 into the completion report as is.
 
 ### Failure paths
 

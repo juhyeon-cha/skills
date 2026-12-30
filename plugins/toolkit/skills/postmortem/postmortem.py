@@ -6,7 +6,7 @@
 **축적하지 않는다.** 입력을 그때그때 받고 홈 아래에 아무것도 쓰지 않는다 — 회고는 그
 사고 한 건의 문서라, 쌓아서 훑을 대상이 아니다(쌓는 쪽은 형제 스킬 brag 다).
 
-초안은 stdout 으로 나온다. 그 뒤는 html-report 와 같은 경로이고 순서도 같다:
+초안은 stdout 으로 나온다. 이후 다음 순서로 처리한다.
 
     python3 ../html-report/embed-font.py 초안.html pretendard > 초안-font.html
     python3 ../html-report/finalize.py 초안-font.html > 회고.html
@@ -26,7 +26,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parent.parent / 'html-report' / 'template.html'
+STYLES = Path(__file__).resolve().parents[2] / 'assets' / 'records.css'
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 esc = html.escape
@@ -74,17 +74,6 @@ def load(path):
     return rec
 
 
-def put(doc, name, markup):
-    """SECTION 블록 하나를 통째로 갈아 끼운다. markup 이 빈 문자열이면 그 섹션은 사라진다."""
-    n = re.escape(name)
-    pat = re.compile(r'[ \t]*<!--\s*SECTION:\s*%s\s*\|.*?<!--\s*/SECTION:\s*%s\s*-->[ \t]*\n?'
-                     % (n, n), re.S)
-    out, hit = pat.subn(lambda _: markup, doc)
-    if hit != 1:
-        die(f'템플릿의 SECTION: {name} 자리가 {hit}개다 — 1개여야 한다: {TEMPLATE}')
-    return out
-
-
 def callout(cls, label, text):
     return (f'        <div class="callout {cls}"><span class="label">{label}</span>'
             f'<p>{esc(str(text))}</p></div>\n')
@@ -92,16 +81,19 @@ def callout(cls, label, text):
 
 def render(rec):
     try:
-        doc = open(TEMPLATE, encoding='utf-8').read()
+        css = STYLES.read_text(encoding='utf-8')
     except OSError as e:
-        die(f'템플릿을 읽지 못했다: {e}')
+        die(f'스타일을 읽지 못했다: {e}')
 
     causes, actions = rec['causes'], rec['actions']
     events = rec.get('timeline') or []
     title = str(rec['title'])
-    doc = doc.replace('<title>{{제목}}</title>', f'<title>{esc(title)}</title>')
+    doc = [f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+           '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+           f'<title>{esc(title)}</title>\n<!-- FONT:EMBED -->\n<style>\n{css}\n</style>\n'
+           '</head>\n<body>\n<main>\n']
 
-    doc = put(doc, '표지',
+    doc.append(
               '      <header class="cover">\n'
               '        <p class="eyebrow">사고 회고</p>\n'
               '        <div class="cover-head">\n'
@@ -121,7 +113,7 @@ def render(rec):
         lines = [f'{rec["date"]} 발생. {rec["impact"]}',
                  f'원인 {len(causes)}건을 세웠고 각각에 조치와 재발 방지를 붙였다.',
                  f'남은 일은 액션 아이템 {len(actions)}건이다.']
-    doc = put(doc, '한눈에',
+    doc.append(
               '      <section class="summary">\n        <ul>\n'
               + ''.join(f'          <li>{esc(s)}</li>\n' for s in lines)
               + '        </ul>\n      </section>\n')
@@ -151,20 +143,20 @@ def render(rec):
         body.append(callout('info', '조치', c['action']))
         body.append(callout('emph', '재발 방지', c['prevention']))
     body.append('      </section>\n')
-    doc = put(doc, '본문', ''.join(body))
+    doc.append(''.join(body))
 
     verdict = str(rec.get('conclusion') or '').strip() or (
         f'원인 {len(causes)}건에 대한 조치는 위와 같고, 아직 하지 않은 일은 다음 단계의 '
         f'액션 아이템 {len(actions)}건이다. 재발 방지 칸에 적힌 것 중 액션 아이템으로 '
         '내려오지 않은 것은 이미 끝난 것이다.')
-    doc = put(doc, '결론',
+    doc.append(
               '      <section>\n        <h2>결론</h2>\n'
               f'        <p>{esc(verdict)}</p>\n      </section>\n')
 
     rows = ''.join(f'                <tr><td>{esc(str(a["todo"]))}</td>'
                    f'<td>{esc(str(a["owner"]))}</td>'
                    f'<td>{esc(str(a["due"]))}</td></tr>\n' for a in actions)
-    doc = put(doc, '다음 단계',
+    doc.append(
               '      <section>\n        <h2>액션 아이템</h2>\n'
               '        <div class="table-wrap">\n          <table>\n'
               '            <thead>\n'
@@ -173,12 +165,12 @@ def render(rec):
               + '            </tbody>\n          </table>\n        </div>\n      </section>\n')
 
     refs = [str(r) for r in (rec.get('refs') or [])]
-    doc = put(doc, '참고',
+    doc.append(
               ('      <section class="refs">\n        <h2>참고</h2>\n        <ul>\n'
                + ''.join(f'          <li>{esc(r)}</li>\n' for r in refs)
                + '        </ul>\n      </section>\n') if refs else '')
 
-    doc = put(doc, '꼬리말',
+    doc.append(
               '      <footer class="colophon">\n        <p class="notice">\n'
               '          <span>이 문서는 대외비입니다. 수신자 외 열람·배포를 금합니다.</span>\n'
               '          <span class="classification">대외비</span>\n'
@@ -187,7 +179,7 @@ def render(rec):
     print(f'초안: 경과 {len(events)}건'
           + (' (시각 정보가 없어 경과 기록 섹션을 뺐다)' if not events else '')
           + f' · 원인 {len(causes)}건 · 액션 아이템 {len(actions)}건', file=sys.stderr)
-    sys.stdout.write(doc)
+    sys.stdout.write(''.join(doc) + '</main>\n</body>\n</html>\n')
     return 0
 
 
