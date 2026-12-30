@@ -1,7 +1,7 @@
 {
   "name": "harness",
   "description": "요청한 기능을 구현하고, 코드의 회귀 위험과 요구사항 충족 여부를 검증하는 개발 스킬 3종",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "author": {
     "name": "juhyeon-cha"
   },
